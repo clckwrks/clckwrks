@@ -726,6 +726,17 @@ getRelationTuplesPage tf offset count =
          matching   = sort (filter (matchesFilter tf) candidates)
      pure (length matching, take count (drop offset matching))
 
+-- | The tuples of some resources, each resource's in the order they
+-- were added, looked up in the index: unlike 'getRelationTuplesPage'
+-- with a resource filter, the time does not grow with the number of
+-- other tuples of the same type.  A resource with no tuples adds
+-- nothing.
+getResourceTuples :: [Object 'NoWildcard] -> Query RebacState [RelationTuple]
+getResourceTuples resources =
+  do rs <- ask
+     let idx = rsTuples rs
+     pure (concatMap (`tuplesFor` idx) resources)
+
 -- | get the 'SchemaId' that was active when relation transaction 'txId' was performed
 getSchemaIdForTxId :: RelationTxId -> Query RebacState (Maybe SchemaId)
 getSchemaIdForTxId txId =
@@ -842,6 +853,7 @@ makeAcidic ''RebacState
  , 'getRelationLog
  , 'getRelationLogPage
  , 'getRelationTuplesPage
+ , 'getResourceTuples
  , 'checkPermission
  , 'explainPermission
  , 'lookupResources
